@@ -1,10 +1,8 @@
-
 package com.flonker.fc1;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.item.ItemStack;
@@ -21,6 +19,14 @@ public class FC1Hud {
     private boolean oldLeft;
     private boolean oldRight;
 
+    // HUD positions, in scaled screen coordinates.
+    public static int brandX = 5, brandY = 5;
+    public static int fpsX = 5, fpsY = 20;
+    public static int performanceX = 5, performanceY = 35;
+    public static int cpsX = 5, cpsY = 95;
+    public static int keysX = 5, keysY = 115;
+    public static int armorX = 180, armorY = 5;
+
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Text event) {
         if (mc.thePlayer == null || mc.theWorld == null) return;
@@ -31,7 +37,6 @@ public class FC1Hud {
 
         if (left && !oldLeft) leftClicks.addLast(now);
         if (right && !oldRight) rightClicks.addLast(now);
-
         oldLeft = left;
         oldRight = right;
 
@@ -39,70 +44,73 @@ public class FC1Hud {
         trim(rightClicks, now);
 
         FontRenderer fr = mc.fontRendererObj;
-        int y = 6;
 
-        drawPanel(5, 5, 105,
-            17 + (FC1.keystrokes ? 39 : 0)
-            + (FC1.cps ? 12 : 0)
-            + (FC1.fps ? 12 : 0));
-
-        fr.drawString("§cFC1 §7| §fFlonker Client 1", 10, y, 0xFFFFFF);
-        y += 13;
+        fr.drawString("§cFC1 §7| §fFlonker Client 1",
+            brandX, brandY, 0xFFFFFF);
 
         if (FC1.fps) {
-            fr.drawString("§cFPS: §f" + Minecraft.getDebugFPS(), 10, y, 0xFFFFFF);
-            y += 12;
+            fr.drawString("§cFPS §f" + Minecraft.getDebugFPS(),
+                fpsX, fpsY, 0xFFFFFF);
+        }
+
+        if (FC1OptimizationSettings.performanceHud) {
+            int y = performanceY;
+            if (FC1.PERFORMANCE.hasSamples()) {
+                fr.drawString("§cAverage §f" + FC1.PERFORMANCE.getEstimatedFps() + " FPS",
+                    performanceX, y, 0xFFFFFF);
+                y += 12;
+                fr.drawString("§c1% Low §f" + FC1.PERFORMANCE.getOnePercentLowFps() + " FPS",
+                    performanceX, y, 0xFFFFFF);
+                y += 12;
+                fr.drawString("§cFrame §f"
+                    + String.format(java.util.Locale.ROOT, "%.2f",
+                    FC1.PERFORMANCE.getAverageMs()) + " ms",
+                    performanceX, y, 0xFFFFFF);
+                y += 12;
+            } else {
+                fr.drawString("§cPerformance §fSampling...",
+                    performanceX, y, 0xFFFFFF);
+                y += 12;
+            }
+            fr.drawString("§cProfile §f" + FC1OptimizationSettings.getProfileName(),
+                performanceX, y, 0xFFFFFF);
         }
 
         if (FC1.cps) {
-            fr.drawString("§cCPS: §f" + leftClicks.size() + " §7/ §f" + rightClicks.size(), 10, y, 0xFFFFFF);
-            y += 12;
+            fr.drawString("§cCPS §f" + leftClicks.size()
+                + " §7/ §f" + rightClicks.size(),
+                cpsX, cpsY, 0xFFFFFF);
         }
 
-        if (FC1.keystrokes) drawKeys(fr, 10, y);
-
-        if (FC1.armorHud) drawArmor();
+        if (FC1.keystrokes) drawKeys(fr, keysX, keysY);
+        if (FC1.armorHud) drawArmor(armorX, armorY);
     }
 
     private void drawKeys(FontRenderer fr, int x, int y) {
-        keyBox(x + 22, y, "W", mc.gameSettings.keyBindForward.isKeyDown());
-        keyBox(x, y + 13, "A", mc.gameSettings.keyBindLeft.isKeyDown());
-        keyBox(x + 22, y + 13, "S", mc.gameSettings.keyBindBack.isKeyDown());
-        keyBox(x + 44, y + 13, "D", mc.gameSettings.keyBindRight.isKeyDown());
-        keyBox(x + 68, y, "L", Mouse.isButtonDown(0));
-        keyBox(x + 68, y + 13, "R", Mouse.isButtonDown(1));
+        keyBox(fr, x + 22, y, "W", mc.gameSettings.keyBindForward.isKeyDown());
+        keyBox(fr, x, y + 13, "A", mc.gameSettings.keyBindLeft.isKeyDown());
+        keyBox(fr, x + 22, y + 13, "S", mc.gameSettings.keyBindBack.isKeyDown());
+        keyBox(fr, x + 44, y + 13, "D", mc.gameSettings.keyBindRight.isKeyDown());
+        keyBox(fr, x + 68, y, "L", Mouse.isButtonDown(0));
+        keyBox(fr, x + 68, y + 13, "R", Mouse.isButtonDown(1));
     }
 
-    private void keyBox(int x, int y, String label, boolean active) {
+    private void keyBox(FontRenderer fr, int x, int y, String label, boolean active) {
         Gui.drawRect(x, y, x + 20, y + 11,
-            active ? 0xCCB51E2B : 0xAA111111);
-
-        mc.fontRendererObj.drawString(label, x + 6, y + 2, 0xFFFFFF);
+            active ? 0xCCB51E2B : 0x66000000);
+        fr.drawString(label, x + 6, y + 2, 0xFFFFFF);
     }
 
-    private void drawPanel(int x, int y, int w, int h) {
-        Gui.drawRect(x, y, x + w, y + h, 0x99000000);
-        Gui.drawRect(x, y, x + w, y + 1, 0xFFFF3030);
-    }
-
-    private void drawArmor() {
-        int x = 5;
-
-        ScaledResolution resolution = new ScaledResolution(mc);
-        int y = resolution.getScaledHeight() / 2 - 30;
-
+    private void drawArmor(int x, int y) {
         RenderHelper.enableGUIStandardItemLighting();
         GlStateManager.enableRescaleNormal();
-
         try {
             for (int i = 3; i >= 0; i--) {
                 ItemStack stack = mc.thePlayer.inventory.armorInventory[i];
-
                 if (stack != null) {
                     mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
                     mc.getRenderItem().renderItemOverlays(mc.fontRendererObj, stack, x, y);
                 }
-
                 y += 18;
             }
         } finally {

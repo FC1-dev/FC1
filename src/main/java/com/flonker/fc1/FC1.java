@@ -3,7 +3,6 @@ package com.flonker.fc1;
 import com.flonker.fc1.gui.FC1ClickGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
-import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.Mod;
@@ -17,7 +16,7 @@ import org.lwjgl.input.Keyboard;
 public class FC1 {
     public static final String MODID = "fc1";
     public static final String NAME = "Flonker Client 1";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.0.0-phase2";
 
     public static KeyBinding toggleSprintKey;
     public static KeyBinding zoomKey;
@@ -31,7 +30,7 @@ public class FC1 {
     public static boolean fps = true;
     public static boolean armorHud = true;
 
-    private boolean sprintWasEnabled = false;
+    public static final FC1PerformanceMonitor PERFORMANCE = new FC1PerformanceMonitor();
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
@@ -48,14 +47,14 @@ public class FC1 {
         MinecraftForge.EVENT_BUS.register(new FC1Hud());
         MinecraftForge.EVENT_BUS.register(new FC1Crosshair());
         MinecraftForge.EVENT_BUS.register(new FC1Zoom());
+        MinecraftForge.EVENT_BUS.register(new FC1OptimizationEngine());
+        MinecraftForge.EVENT_BUS.register(PERFORMANCE);
     }
 
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (toggleSprintKey.isPressed()) {
-            toggleSprint = !toggleSprint;
-        }
+        if (toggleSprintKey.isPressed()) toggleSprint = !toggleSprint;
         zoom = zoomKey.isKeyDown();
         if (clickGuiKey.isPressed() && mc.currentScreen == null) {
             mc.displayGuiScreen(new FC1ClickGui());

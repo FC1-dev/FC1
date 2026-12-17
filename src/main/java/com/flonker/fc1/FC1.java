@@ -44,6 +44,7 @@ public class FC1 {
         ClientRegistry.registerKeyBinding(clickGuiKey);
 
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new FC1Phase2());
         MinecraftForge.EVENT_BUS.register(new FC1Hud());
         MinecraftForge.EVENT_BUS.register(new FC1Crosshair());
         MinecraftForge.EVENT_BUS.register(new FC1Zoom());

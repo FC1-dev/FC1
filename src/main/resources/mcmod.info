@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "fc1",
+    "name": "Flonker Client 1",
+    "description": "Flonker client 1 has been unleashed...",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["Flonker"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

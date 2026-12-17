@@ -1,8 +1,10 @@
+
 package com.flonker.fc1;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.item.ItemStack;
@@ -26,16 +28,24 @@ public class FC1Hud {
         long now = System.currentTimeMillis();
         boolean left = Mouse.isButtonDown(0);
         boolean right = Mouse.isButtonDown(1);
+
         if (left && !oldLeft) leftClicks.addLast(now);
         if (right && !oldRight) rightClicks.addLast(now);
+
         oldLeft = left;
         oldRight = right;
+
         trim(leftClicks, now);
         trim(rightClicks, now);
 
         FontRenderer fr = mc.fontRendererObj;
         int y = 6;
-        drawPanel(5, 5, 105, 17 + (FC1.keystrokes ? 39 : 0) + (FC1.cps ? 12 : 0) + (FC1.fps ? 12 : 0));
+
+        drawPanel(5, 5, 105,
+            17 + (FC1.keystrokes ? 39 : 0)
+            + (FC1.cps ? 12 : 0)
+            + (FC1.fps ? 12 : 0));
+
         fr.drawString("§cFC1 §7| §fFlonker Client 1", 10, y, 0xFFFFFF);
         y += 13;
 
@@ -43,10 +53,12 @@ public class FC1Hud {
             fr.drawString("§cFPS: §f" + Minecraft.getDebugFPS(), 10, y, 0xFFFFFF);
             y += 12;
         }
+
         if (FC1.cps) {
             fr.drawString("§cCPS: §f" + leftClicks.size() + " §7/ §f" + rightClicks.size(), 10, y, 0xFFFFFF);
             y += 12;
         }
+
         if (FC1.keystrokes) drawKeys(fr, 10, y);
 
         if (FC1.armorHud) drawArmor();
@@ -62,7 +74,9 @@ public class FC1Hud {
     }
 
     private void keyBox(int x, int y, String label, boolean active) {
-        Gui.drawRect(x, y, x + 20, y + 11, active ? 0xCCB51E2B : 0xAA111111);
+        Gui.drawRect(x, y, x + 20, y + 11,
+            active ? 0xCCB51E2B : 0xAA111111);
+
         mc.fontRendererObj.drawString(label, x + 6, y + 2, 0xFFFFFF);
     }
 
@@ -73,21 +87,33 @@ public class FC1Hud {
 
     private void drawArmor() {
         int x = 5;
-        int y = mc.displayHeight / 2 / mc.gameSettings.guiScale - 30;
+
+        ScaledResolution resolution = new ScaledResolution(mc);
+        int y = resolution.getScaledHeight() / 2 - 30;
+
         RenderHelper.enableGUIStandardItemLighting();
         GlStateManager.enableRescaleNormal();
-        for (int i = 3; i >= 0; i--) {
-            ItemStack stack = mc.thePlayer.inventory.armorInventory[i];
-            if (stack != null) {
-                mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
-                mc.getRenderItem().renderItemOverlays(mc.fontRendererObj, stack, x, y);
+
+        try {
+            for (int i = 3; i >= 0; i--) {
+                ItemStack stack = mc.thePlayer.inventory.armorInventory[i];
+
+                if (stack != null) {
+                    mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
+                    mc.getRenderItem().renderItemOverlays(mc.fontRendererObj, stack, x, y);
+                }
+
+                y += 18;
             }
-            y += 18;
+        } finally {
+            GlStateManager.disableRescaleNormal();
+            RenderHelper.disableStandardItemLighting();
         }
-        RenderHelper.disableStandardItemLighting();
     }
 
     private void trim(Deque<Long> clicks, long now) {
-        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) clicks.removeFirst();
+        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000L) {
+            clicks.removeFirst();
+        }
     }
 }
